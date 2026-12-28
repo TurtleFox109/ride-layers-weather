@@ -20,7 +20,7 @@ dialog :focus-visible{outline-color:light-dark(#1d5673,#ffe14a)}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .bar h1{font-size:24px}
 #top button{background:rgb(0 0 0/.2);border-color:rgb(255 255 255/.35)}
-#top #openRide{display:block;width:100%;margin-top:10px}#top #openKit{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:300px;margin-top:10px}#top #openRide,#top button[aria-pressed=true]{background:#fff;color:#15181a}
+#top #openRide{display:block;width:100%;margin-top:10px}#top #openKit{display:flex;align-items:center;gap:8px;width:100%;max-width:300px;margin-top:10px}#top #openRide,#top button[aria-pressed=true]{background:#fff;color:#15181a}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none}.chips button{flex:none}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
 .hero svg{width:100%;height:auto;max-height:400px;display:block}
@@ -58,7 +58,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
 <section id="top">
   <div class="bar"><h1>Ride layers</h1><button id="unit"></button></div>
   <button id="openRide">Plan Your Ride - Start Here</button>
-  <button id="openKit"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.500 3L2.500 6.500 5 11.500l2-1V21h10V10.500l2 1 2.500-5L15.500 3q-3.500 3-7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>My Closet</button>
+  <div><button id="openKit"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.500 3L2.500 6.500 5 11.500l2-1V21h10V10.500l2 1 2.500-5L15.500 3q-3.500 3-7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>My Closet</button></div>
   <div class="chips" id="chips" aria-label="Example days"></div>
   <div class="hero"><div class="say"><div id="stageName"></div><div class="big" id="feel"></div><p id="airline"></p><p id="why"></p></div><div id="fig"></div></div>
   <div class="seg" id="seg"></div>

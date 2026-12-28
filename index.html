@@ -22,6 +22,10 @@ dialog :focus-visible{outline-color:light-dark(#1d5673,#ffe14a)}
 #top button{background:rgb(0 0 0/.2);border-color:rgb(255 255 255/.35)}
 #top #openRide{display:block;width:100%;margin-top:10px}#top #openKit{display:flex;align-items:center;gap:8px;width:100%;max-width:300px;margin-top:10px}#top #openRide,#top button[aria-pressed=true]{background:#fff;color:#15181a}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none}.chips button{flex:none}
+#chipsHead{font-size:19px;margin-top:18px}.chips{padding:8px 4px 12px}
+#top #chips button{display:flex;align-items:center;gap:7px;color:#15181a;border:0;background:#9ad4f5}
+#top #chips button:nth-child(2){background:#8be0c4}#top #chips button:nth-child(3){background:#ff9f6b}#top #chips button:nth-child(4){background:linear-gradient(100deg,#b9e2fa 25%,#ffd75e 75%)}
+#top #chips button[aria-pressed=true]{box-shadow:0 0 0 3px #15181a,0 0 0 5px #fff}#chips svg{flex:none}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
 .hero svg{width:100%;height:auto;max-height:400px;display:block}
 .say{align-self:center;padding-block:12px}
@@ -59,7 +63,8 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
   <div class="bar"><h1>Ride layers</h1><button id="unit"></button></div>
   <button id="openRide">Plan Your Ride - Start Here</button>
   <div><button id="openKit"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.500 3L2.500 6.500 5 11.500l2-1V21h10V10.500l2 1 2.500-5L15.500 3q-3.500 3-7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>My Closet</button></div>
-  <div class="chips" id="chips" aria-label="Example days"></div>
+  <h2 id="chipsHead">General Baseline Recommendations</h2>
+  <div class="chips" id="chips" role="group" aria-labelledby="chipsHead"></div>
   <div class="hero"><div class="say"><div id="stageName"></div><div class="big" id="feel"></div><p id="airline"></p><p id="why"></p></div><div id="fig"></div></div>
   <div class="seg" id="seg"></div>
 </section>
@@ -97,6 +102,7 @@ const STAGE=['Start','Midway','Finish'],RAIN={dry:'Dry',chance:'Maybe',light:'Li
 const RAINSAY={dry:'dry',chance:'rain possible',light:'light rain',heavy:'heavy rain',snow:'snow'};
 const p=(t,wind,rain,sky)=>({t,wind,rain,sky});
 const DAYS=[['Cold and wet',[p(42,14,'light','cloud'),p(41,16,'heavy','cloud'),p(40,14,'light','cloud')]],['Mild and windy',[p(57,20,'dry','cloud'),p(62,23,'dry','sun'),p(63,22,'dry','sun')]],['Hot',[p(78,5,'dry','sun'),p(87,6,'dry','sun'),p(92,7,'dry','sun')]],['Cold start, warm finish',[p(44,4,'dry','cloud'),p(56,6,'dry','sun'),p(66,7,'dry','sun')]]];
+const ICON=['<path d="M7 15a4.500 4.500 0 0 1 .6-9A6 6 0 0 1 19 7.500 3.800 3.800 0 0 1 18.500 15z" fill="#fff"/><path d="M8 18l-1.500 4M13 18l-1.500 4M18 18l-1.500 4" stroke="#1668a8"/>','<path d="M2 9h12.500a3 3 0 1 0-2.800-4M2 13h17a3 3 0 1 1-2.800 4M2 17h8a2.500 2.500 0 1 1-2.300 3.500" stroke="#0b5c50"/>','<circle cx="12" cy="12" r="5" fill="#ffe14a"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2 2M17.400 17.400l2 2M4.600 19.400l2-2M17.400 6.600l2-2"/>','<path d="M7 2v12M1.800 5l10.400 6M12.200 5L1.800 11" stroke="#1668a8"/><circle cx="16.500" cy="16.500" r="3.500" fill="#ffe14a"/><path d="M16.500 9.800v1.200M16.500 22v1.200M22 16.500h1.200M20.600 12.400l.8-.8M20.600 20.600l.8.8M11.600 21.400l.8-.8"/>'].map(p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#15181a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`);
 const pad=n=>String(n).padStart(2,'0'),now=new Date(),later=now.getHours()>=15,d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()+(later?1:0));
 const today=`${d0.getFullYear()}-${pad(d0.getMonth()+1)}-${pad(d0.getDate())}`;
 const soon=later||now.getHours()<8?'09:00':pad(now.getHours()+1)+':00';
@@ -111,37 +117,61 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const fmt={temp:f=>S.unit==='F'?Math.round(f)+'°F':Math.round((f-32)/1.8)+'°C',wind:m=>S.unit==='F'?Math.round(m)+' mph':Math.round(m*1.609)+' km/h'};
 const list=a=>a.map(x=>x[0].toLowerCase()+x.slice(1)).join(', ').replace(/, ([^,]*)$/,' and $1');
 
-// The rider drawing: shows only what is on at the chosen stage.
+// The rider drawing: shows only what is on at the chosen stage. Left limbs are drawn, then mirrored with a shade over them.
 function figure(items,i,pt){
   const on=new Set(items.filter(x=>x.on[i]).map(x=>x.id)),h=(...a)=>a.some(x=>on.has(x));
-  const skin='#d9a07a',J='#ff5f8f',B='#22262b',W='#3f474f';
-  const sleeve=h('rain')?'#ffe14a':h('winter')?'#ff8a3c':h('jerseyT','jerseyL')?J:h('arms')?W:skin;
-  const body=h('rain')?'#ffe14a':h('winter')?'#ff8a3c':J,shortS=h('rain','winter')?sleeve:J;
-  const leg=h('tightsT','tightsL')?B:h('legW')?W:skin,glove=h('gWin')?'#15181a':h('gFull')?'#2f363c':h('gHalf')?B:skin;
-  const shoe=h('over')?'#15181a':'#f4f4f0';
-  const arm=m=>`<g transform="${m?'translate(240 0) scale(-1 1)':''}"><path d="M84 112Q62 122 57 160L47 214" fill="none" stroke="${sleeve}" stroke-width="21" stroke-linecap="round"/><path d="M85 111Q66 120 60 150" fill="none" stroke="${shortS}" stroke-width="25" stroke-linecap="round"/><path d="M47 218L44 232" stroke="${skin}" stroke-width="17" stroke-linecap="round"/>${glove!==skin?`<path d="M47 ${h('gHalf')?218:212}L${h('gHalf')?'45 226':'43 236'}" stroke="${glove}" stroke-width="${h('gWin')?23:19}" stroke-linecap="round"/>`:''}</g>`;
-  const lg=m=>`<g transform="${m?'translate(240 0) scale(-1 1)':''}"><path d="M103 214L97 292L98 356" fill="none" stroke="${leg}" stroke-width="27" stroke-linejoin="round" stroke-linecap="round"/>${h('kneeW')?`<path d="M99 268L97 292L97.500 320" fill="none" stroke="${W}" stroke-width="28"/>`:''}<path d="M104 214L100 262" stroke="${B}" stroke-width="33"/><path d="M98 344L98 362" stroke="${leg===skin||h('legW')?'#fff':leg}" stroke-width="21"/><path d="M85 360h25q3 22-3 24H77q-4-13 8-24z" fill="${shoe}"/>${h('toe')?'<path d="M80 370h28l-1 14H77q-2-8 3-14z" fill="#15181a"/>':''}${h('over')?`<path d="M86 338h24l1 24H85z" fill="#15181a"/>`:''}</g>`;
+  const skin='#dba37c',J='#ff5f8f',B='#22262b',W='#46515a',K='#15181a';
+  const jacket=h('rain')?'#ffe14a':h('winter')?'#ff8a3c':'',long=jacket||(h('jerseyT','jerseyL')?J:''),body=jacket||J;
+  const tights=h('tightsT','tightsL');
+  const line=(d,dark)=>`<path d="${d}" fill="none" stroke="${dark?'#fff':'#7d4527'}" stroke-width="1.600" stroke-linecap="round" opacity="${dark?.22:.5}"/>`;
+  const ARM='M86 87Q72 88 68 102Q61 119 58 134Q54 143 52 153Q46 172 46 195L56 197Q63 180 67 161Q70 150 74 142Q81 128 86 111Z';
+  const HAND='M46 194Q41 203 42 212Q42 221 46 225Q51 227 54 219Q56 214 55 209Q58 215 60 212Q60 204 56 196Z';
+  const LEG='M88 188Q82 214 86 240Q88 262 93 276Q90 286 91 295Q86 311 89 328Q92 346 96 364L107 364Q108 346 111 329Q115 311 111 296Q113 286 111 276Q118 250 120 206V188Z';
+  const glove=h('gWin')?K:h('gFull')?'#2f363c':'';
+  const arm=()=>`<path d="${HAND}" fill="${glove||skin}"${glove?` stroke="${glove}" stroke-width="${h('gWin')?5:2}" stroke-linejoin="round"`:''}/>${glove?'':line('M47 224L48 214M51 224L51.500 214')}${h('gHalf')&&!glove?`<path d="M45 193Q41 203 42 211L55 212L57 209Q59 203 57 195Z" fill="${B}"/>`:''}
+    <path d="${ARM}" fill="${long||skin}"${jacket?` stroke="${jacket}" stroke-width="4" stroke-linejoin="round"`:''}/>${long?'<path d="M54 150Q61 153 68 150M56 143Q63 147 71 143" fill="none" stroke="#000" stroke-width="1.600" stroke-linecap="round" opacity=".22"/>':line('M56 150Q61 154 65 151M59 160Q55 174 54 186')}
+    ${!long&&h('arms')?`<path d="M62 122Q59 128 58 134Q54 143 52 153Q46 172 46 195L56 197Q63 180 67 161Q70 150 74 142L79 130Z" fill="${W}"/>${line('M56 150Q61 154 66 151',1)}`:''}
+    ${long?'':`<path d="M86 86Q71 87 67 102Q62 114 59 128Q68 134 79 133Q84 122 87 111Z" fill="${J}"/><path d="M59.500 126Q68 132 79.500 131" fill="none" stroke="#fff" stroke-width="3"/>`}`;
+  const lens=tights||h('legW');
+  const leg=()=>`<path d="${LEG}" fill="${tights?B:skin}"/>
+    ${h('legW')?`<path d="M86 240Q88 262 93 276Q90 286 91 295Q86 311 89 328L94 354H109L111 329Q115 311 111 296Q113 286 111 276Q115 260 117 240Z" fill="${W}" stroke="${W}"/>`:h('kneeW')?`<path d="M86 240Q88 262 93 276Q90 286 91 295Q88 303 88 313Q101 317 113 312Q113 303 111 296Q113 286 111 276Q115 260 117 240Z" fill="${W}" stroke="${W}"/>`:''}
+    ${line('M96 279Q102 274 108 279M97 291Q102 296 107 291',lens||h('kneeW'))}${line('M94 312Q92 326 97 338M107 310Q109 322 105 334',lens)}${line('M107 252Q105 264 109 270M94 256Q95 264 97 268',lens||h('kneeW'))}
+    ${tights?'':`<path d="M88 186Q82 212 86 243Q101 248 117 243Q119.500 226 120 206V186Z" fill="${B}"/><path d="M86 240Q101 245 117 240" fill="none" stroke="${J}" stroke-width="3.500"/>`}
+    <path d="M94 194Q90 214 93 232" fill="none" stroke="#fff" stroke-width="1.600" stroke-linecap="round" opacity=".16"/>
+    ${tights||h('over')?'':`<path d="M${h('legW')?'94 352':'92 342'}Q101 346 ${h('legW')?'109 352':'109.500 342'}L108 367H95Z" fill="#fff"/>`}
+    <path d="M94 362Q101 358 109 362Q111 370 109 377Q107 385 96 385Q83 386 82 380Q83 374 90 368Z" fill="${h('over')?K:'#f4f4f0'}"/>${h('over')?`<path d="M91 336Q101 340 111 336L109 366H94Z" fill="${K}"/><path d="M92 341Q101 345 110 341" fill="none" stroke="#ffe14a" stroke-width="2"/>`:`<path d="M93 368Q101 372 109 368" fill="none" stroke="${J}" stroke-width="2.500"/><circle cx="100" cy="375" r="2.200" fill="${K}"/>`}
+    ${h('toe')?`<path d="M82 380Q83 375 88 370Q98 376 109.500 372Q111 384 96 385Q83 386 82 380Z" fill="${K}"/>`:''}<path d="M82 381Q88 386 97 385Q107 385 109 378" fill="none" stroke="${K}" stroke-width="2"/>`;
+  const flip=(f,shade)=>`${f()}<g transform="translate(240 0) scale(-1 1)">${f()}${shade}</g>`;
   let sky='';
   if(pt.sky==='sun')sky+='<circle cx="206" cy="42" r="22" fill="#ffe14a"/>';
   if(pt.sky==='dark')sky+='<path d="M208 20a22 22 0 1 0 14 36a18 18 0 0 1-14-36z" fill="#f4f4f0"/>';
   if(pt.sky==='cloud'||['light','heavy','snow'].includes(pt.rain))sky+='<path d="M176 60a13 13 0 0 1 5-25a19 19 0 0 1 36-2a14 14 0 0 1 3 27z" fill="#fff" opacity=".88"/>';
   const n={light:7,heavy:16,snow:9}[pt.rain]||0;
   for(let k=0;k<n;k++){const x=8+(k*67)%228,y=74+(k*83)%270;sky+=pt.rain==='snow'?`<circle cx="${x}" cy="${y}" r="3" fill="#fff"/>`:`<path d="M${x} ${y}l-5 17" stroke="#fff" stroke-width="2.500" opacity=".6" stroke-linecap="round"/>`}
-  if(pt.wind>=15)sky+='<path d="M4 92h34q12 0 10-11t-13-5M0 106h24M200 268h36M210 282h22" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>';
-  return `<svg viewBox="0 0 240 392" role="img" aria-label="Rider wearing: ${esc(items.filter(x=>x.on[i]).map(x=>x.name).join(', '))}"><ellipse cx="120" cy="383" rx="70" ry="7" opacity=".25"/>${sky}${lg()}${lg(1)}${arm()}${arm(1)}
-  <path d="M110 80h20v24h-20z" fill="${skin}"/><path d="M84 101Q100 98 108 94h24Q140 98 156 101Q162 150 153 222H87Q78 150 84 101z" fill="${body}"/><path d="M132 94Q140 98 156 101Q162 150 153 222H138Q148 150 132 94z" opacity=".12"/>
-  ${h('gilet')?'<path d="M88 100Q102 98 108 94h24Q138 98 152 100Q144 122 154 140Q157 180 152 220H88Q83 180 86 140Q96 122 88 100z" fill="#35d0c0"/>':''}<path d="M120 96V220" stroke="#15181a" stroke-width="2" opacity=".55"/>
-  ${h('neck')?`<path d="M106 78h28l3 22q-17 7-34 0z" fill="${W}"/>`:''}
-  <path d="M100 48Q100 86 120 88Q140 86 140 48z" fill="${skin}"/>${h('skullcap','headband')?`<path d="M98 46h44v${h('skullcap')?24:15}h-6V56h-32v${h('skullcap')?14:5}h-6z" fill="${W}"/>`:''}
-  <path d="M94 50Q92 16 120 15Q148 16 146 50Q120 42 94 50z" fill="#fff"/><path d="M106 42Q107 25 113 20M120 41V18M134 42Q133 25 127 20" stroke="#15181a" stroke-width="4" fill="none" stroke-linecap="round"/>${h('peak')?'<path d="M102 47Q120 38 138 47L134 54Q120 48 106 54z" fill="#ff5f8f"/>':''}
-  <path d="M102 58h36l-3 10q-7 3-12-5h-6q-5 8-12 5z" fill="${pt.sky==='sun'?'#15181a':'#dff3f5'}" stroke="#15181a" stroke-width="1.500"/></svg>`;
+  if(pt.wind>=15)sky+='<path d="M4 92h30q12 0 10-11t-13-5M0 106h24M200 268h36M210 282h22" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>';
+  const TORSO='M106 80Q97 86 86 87Q80 90 80 100L84 122Q86 148 92 166Q90 182 87 197Q120 204 153 197Q150 182 148 166Q154 148 156 122L160 100Q160 90 154 87Q143 86 134 80Q120 88 106 80Z';
+  return `<svg viewBox="0 0 240 392" role="img" aria-label="Rider wearing: ${esc(items.filter(x=>x.on[i]).map(x=>x.name).join(', '))}"><ellipse cx="120" cy="384" rx="62" ry="6" opacity=".25"/>${sky}${flip(leg,`<path d="${LEG}" opacity=".12"/>`)}
+  <path d="M109 58V77Q104 83 96 86Q120 100 144 86Q136 83 131 77V58Z" fill="${skin}"/><path d="M109 64Q120 76 131 64V70Q120 82 109 72Z" fill="#7d4527" opacity=".35"/>
+  <path d="${TORSO}" fill="${body}"${jacket?` stroke="${jacket}" stroke-width="4" stroke-linejoin="round"`:''}/>
+  ${jacket?`<path d="M83 137Q120 146 157 137V144Q120 153 84 144Z" fill="#f4f4f0" opacity=".9"/>`:`<path d="M83 118Q120 128 157 118L156 131Q120 141 85 131Z" fill="#fff"/>`}
+  ${h('gilet')?'<path d="M106 79Q100 84 92 86Q93 106 84 122Q86 148 92 166Q90 182 86 199Q120 206 154 199Q150 182 148 166Q154 148 156 122Q147 106 148 86Q140 84 134 79Q120 88 106 79Z" fill="#35d0c0"/><path d="M92 87Q93 106 84.500 122M148 87Q147 106 155.500 122" fill="none" stroke="#15181a" stroke-width="1.500" opacity=".35"/>':''}
+  <path d="M134 80Q143 86 154 87Q160 90 160 100L156 122Q154 148 148 166Q150 182 153 197Q144 200 136 201Q146 150 134 80Z" opacity=".12"/><path d="M97 113Q107 119 117 113M123 113Q133 119 143 113M93 168Q99 172 104 171M147 168Q141 172 136 171M90 190Q97 188 101 184M150 190Q143 188 139 184" fill="none" stroke="#000" stroke-width="1.600" stroke-linecap="round" opacity=".2"/>
+  <path d="M120 85V201" stroke="${K}" stroke-width="1.800" opacity=".55"/>${flip(arm,`<path d="${ARM}" opacity=".12"/>`)}
+  <path d="M107 73Q120 82 133 73L135 80Q120 90 105 80Z" fill="${h('gilet')?'#35d0c0':body}"/><path d="M107 73Q120 82 133 73" fill="none" stroke="#000" stroke-width="1.500" opacity=".25"/>
+  <ellipse cx="100.500" cy="48" rx="3.500" ry="6" fill="${skin}"/><ellipse cx="139.500" cy="48" rx="3.500" ry="6" fill="${skin}"/>
+  <path d="M101 34Q100 51 105 61Q112 71 120 71.500Q128 71 135 61Q140 51 139 34Z" fill="${skin}"/><path d="M139 34Q140 51 135 61Q128 71 120 71.500Q131 62 131 34Z" fill="#7d4527" opacity=".18"/><path d="M101 36h4l-1 10-3 1zM139 36h-4l1 10 3 1z" fill="#4a2c1d"/>
+  ${line('M120 51L117.500 57.500Q120 59.500 123 57.500')}<path d="M112.500 62Q120 68.500 127.500 62Q120 64.500 112.500 62Z" fill="#fff" stroke="#7d4527" stroke-width="1.300" stroke-linejoin="round"/>
+  ${h('neck')?`<path d="M104 62Q120 78 136 62L138 82Q120 94 102 82Z" fill="${W}"/>${line('M107 72Q120 82 133 72M108 79Q120 87 132 79',1)}`:'<path d="M102 40L107 64Q113 72 120 73Q127 72 133 64L138 40" fill="none" stroke="#15181a" stroke-width="1.500" opacity=".75"/>'}
+  ${h('skullcap')?`<path d="M97 34H143V49Q143 57 137 56L135 42Q120 37 105 42L103 56Q97 57 97 49Z" fill="${W}"/>`:h('headband')?`<path d="M98 34H142V46Q120 36 98 46Z" fill="${W}"/>`:''}
+  <circle cx="111" cy="47.500" r="1.900" fill="${K}"/><circle cx="129" cy="47.500" r="1.900" fill="${K}"/><path d="M101 43Q120 39 139 43L137.500 50Q131 56 123.500 50Q120 46 116.500 50Q109 56 102.500 50Z" fill="${pt.sky==='sun'?K:'#cfeef2'}" fill-opacity="${pt.sky==='sun'?1:.55}" stroke="${K}" stroke-width="1.500" stroke-linejoin="round"/><path d="M106 45L104.500 49M125 44.500L123.500 47.500" stroke="#fff" stroke-width="1.600" stroke-linecap="round" opacity=".8"/>
+  <path d="M97 40Q93 12 120 11Q147 12 143 40Q120 30 97 40Z" fill="#fff"/><path d="M143 40Q147 12 120 11Q134 16 133 35.500Z" opacity=".13"/><path d="M105 33Q105 21 111 16M114.500 30.500Q114.500 20 116.500 15M125.500 30.500Q125.500 20 123.500 15M135 33Q135 21 129 16" stroke="${K}" stroke-width="3.200" fill="none" stroke-linecap="round"/>${h('peak')?`<path d="M103 37.500Q120 31 137 37.500L134 44Q120 38 106 44Z" fill="${J}"/>`:''}</svg>`;
 }
 function draw(){
   const R=recommend(S.ride,S.points,fmt),i=S.stage,q=R.P[i],pt=S.points[i];
   $('hereBox').hidden=!LIVE||S.src.k==='live';
   $('unit').textContent=S.unit==='F'?'Use °C':'Use °F';
   $('top').style.setProperty('--sky',q.sky==='dark'?'#2b2350':q.d<50?'#1d5673':q.d<74?'#0d6b66':'#b8391a');
-  $('chips').innerHTML=DAYS.map((d,n)=>`<button data-n="${n}" aria-pressed="${S.src.k==='example'&&S.src.n===n}">${d[0]}</button>`).join('');
+  $('chips').innerHTML=DAYS.map((d,n)=>`<button data-n="${n}" aria-pressed="${S.src.k==='example'&&S.src.n===n}">${ICON[n]}${d[0]}</button>`).join('');
   $('stageName').textContent=['At the start','Midway','At the finish'][i];
   $('feel').textContent='Dress for '+fmt.temp(q.d);
   $('airline').textContent=`${fmt.temp(pt.t)} air, ${fmt.wind(pt.wind)} wind, ${RAINSAY[pt.rain]}`;
@@ -219,7 +249,7 @@ $('here').onclick=here;
 $('openKit').onclick=()=>{$('kit').innerHTML=Object.entries(KIT).map(([k,v])=>`<label><input type="checkbox" id="k-${k}" value="${k}"${S.missing.includes(k)?'':' checked'}>${v[0]}</label>`).join('');$('kitDlg').showModal()};
 $('kit').onchange=e=>{S.missing=S.missing.filter(k=>k!==e.target.value);if(!e.target.checked)S.missing.push(e.target.value);draw()};
 $('unit').onclick=()=>{S.unit=S.unit==='F'?'C':'F';draw()};
-$('chips').onclick=e=>{const n=e.target.dataset.n;if(n==null)return;S.points=structuredClone(DAYS[n][1]);S.src={k:'example',n:+n};S.stage=0;draw()};
+$('chips').onclick=e=>{const n=e.target.closest('button')?.dataset.n;if(n==null)return;S.points=structuredClone(DAYS[n][1]);S.src={k:'example',n:+n};S.stage=0;draw()};
 $('seg').onclick=e=>{const b=e.target.closest('button');if(b){S.stage=+b.dataset.n;draw()}};
 const start=d=>{try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}load(d?.S);$('gpsBox').hidden=!LIVE;draw();if(LIVE&&S.auto&&!d)here();if(d?.open){openRide(d.open);F=d.F;fsrc=d.fsrc;grid()}};
 const hot=window.claude?.hot;

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Ride layers</title>
-<meta name="claude:search" content="A phone app for cyclists that recommends what to wear and bring for a ride. The rider sets a place, time and conditions, or loads an example day, and sees a drawn outfit that changes from start to finish, with a reason for each item. A cycling clothing and layering guide, or kit picker.">
+<meta name="claude:search" content="A phone app for cyclists that recommends what to wear and bring for a ride. The rider sets a place, time and conditions, or loads an example day, and sees a drawn outfit that changes from start to finish, with a reason for each item and common clothing mistakes to avoid. A cycling clothing and layering guide, or kit picker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
@@ -44,6 +44,8 @@ h2{font-size:27px;margin:22px 0 4px}
 .tag.wear{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .item .alt{color:var(--ink);font-weight:500}
 ol{margin:8px 0;padding:0;list-style:none}ol li{padding:10px 0;border-bottom:1px solid var(--line)}ol b{display:block}
+#oops{margin-top:36px}#oops .src{margin:6px 0 14px}#oops details{margin-top:12px}
+.tips{display:grid;gap:12px}.tip{background:var(--field);border-radius:14px;padding:14px 16px}.tip h3{font-size:20px;line-height:1.15}.tip p{margin:6px 0 0}.tip .src{font-size:14px;margin:8px 0 0!important}
 details{margin-top:24px}summary{cursor:pointer;font-weight:600;min-height:44px;align-content:center}
 .pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 dialog{border:0;padding:0;margin:auto auto 0;width:min(100%,560px);max-width:none;max-height:92%;background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;overflow:auto}
@@ -56,7 +58,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
 .grid select{padding:4px 2px;text-align:center;text-align-last:center;font-size:16px}.grid b{text-align:center;font-weight:600}
 .sheet .pri,.wide{width:100%}#lookMsg{margin:8px 0;color:var(--soft);font-size:15px}
 .kit label{display:flex;gap:12px;align-items:center;margin:0;min-height:46px;border-bottom:1px solid var(--line)}.kit input{width:22px;min-height:22px;height:22px;flex:none;accent-color:#1d5673;margin:0}
-@media(min-width:760px){.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0 48px}dialog{margin:auto;border-radius:18px}.hero{max-width:820px}}
+@media(min-width:760px){.tips{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0 48px}dialog{margin:auto;border-radius:18px}.hero{max-width:820px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <section id="top">
@@ -77,6 +79,8 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
     <p>The clothing for each temperature follows published guides from <a href="https://www.cyclingweekly.com/fitness/training/what-to-wear-cycling-a-temperature-by-temperature-cycling-dress-guide">Cycling Weekly</a> and <a href="https://www.competitivecyclist.com/bulletin/what-to-wear-on-bike-from-30-90F">Competitive Cyclist</a>.</p>
     <p>The feels-like number starts from the air temperature. Wind and rain lower it, and sun raises it. So do your effort and whether you run hot or cold. The size of each adjustment is an estimate, not a measurement. If you come home too cold or too warm, change “I usually feel” under Plan Your Ride.</p>
   </details></section></div>
+  <section id="oops"><h2>This might seem like a good idea, but…</h2><p class="src">Common ride wear mistakes, picked for this weather.</p>
+  <div class="tips" id="tips"></div><details><summary id="moreHead"></summary><div class="tips" id="more"></div></details></section>
 </main>
 
 <dialog id="rideDlg" aria-labelledby="rh"><form class="sheet" id="rideForm">
@@ -96,6 +100,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
 
 <script src="rules.js"></script>
 <script src="weather.js"></script>
+<script src="mistakes.js"></script>
 <script>{
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const STAGE=['Start','Midway','Finish'],RAIN={dry:'Dry',chance:'Maybe',light:'Light',heavy:'Heavy',snow:'Snow'},SKY={sun:'Sun',cloud:'Cloud',dark:'Dark'};
@@ -185,6 +190,8 @@ function draw(){
   $('src').innerHTML=s.k==='example'?'These are example conditions, not a real forecast. Tap Plan Your Ride to use your own.':s.k==='live'?`Forecast for ${esc(s.place)}, ${esc(s.date)} at ${esc(s.time)}. Updated ${esc(s.at)}. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>`:s.k==='manual'?`Conditions entered by hand${S.ride.place?' for '+esc(S.ride.place):''}.`:
     `Forecast for ${esc(s.place)}, ${esc(s.date)} at ${esc(s.time)}, found by web search ${esc(s.at)}. Check it before you leave. ${(s.urls||[]).filter(u=>/^https:\/\//.test(u)).map(u=>{let n='source';try{n=new URL(u).hostname.replace(/^www\./,'')}catch{}return `<a href="${esc(u)}">${esc(n)}</a>`}).join(', ')}`;
   $('warn').innerHTML=R.warn.map(w=>`<p>${esc(w)}</p>`).join('');
+  const M=mistakes(R,S.ride),tip=m=>`<div class="tip"><h3>“${esc(m.idea)}”</h3><p><b>But:</b> ${esc(m.but)}</p><p><b>Instead:</b> ${esc(m.instead)}</p><p class="src">From <a href="${esc(m.src[1])}">${esc(m.src[0])}</a></p></div>`;
+  $('tips').innerHTML=M.now.map(tip).join('');$('more').innerHTML=M.rest.map(tip).join('');$('moreHead').textContent=`See ${M.rest.length} more common mistakes`;
   let last='';
   $('wear').innerHTML=R.items.map(x=>{const miss=x.own&&S.missing.includes(x.own),a=x.slot===last?'':x.slot;last=x.slot;const w=x.on[0];
     if(!x.on.some(Boolean)&&x.id!=='rain')return'';

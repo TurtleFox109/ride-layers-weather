@@ -57,7 +57,7 @@ function recommend(ride, points, fmt) {
   if (core < 45) add('jerseyT', 'Body', 'Thermal long-sleeve jersey', `This is your main warmth at a feels-like ${T(lo)}.`, always, 'thermalJersey');
   else if (core < 57) add('jerseyL', 'Body', 'Long-sleeve jersey', 'Enough warmth once you are moving, without a heavy jacket.', always, 'longJersey');
   else add('jerseyS', 'Body', core >= 82 ? 'Lightest short-sleeve jersey' : 'Short-sleeve jersey',
-    core >= 82 ? 'Thin, light-coloured fabric with a full zip lets the most heat out.' : 'Right for the warmest part of the ride.');
+    core >= 82 ? 'Thin, light-colored fabric with a full zip lets the most heat out.' : 'Right for the warmest part of the ride.');
   if (core >= 57 && lo < 65) add('arms', 'Body', 'Arm warmers', `Cover your arms while it feels below ${T(65)}, then roll them into a pocket.`, p => p.d < 65, 'armWarmers');
 
   const jacketForRain = (wet && (lo < 72 || heavy)) || (chance && lo < 75);
@@ -99,7 +99,7 @@ function recommend(ride, points, fmt) {
   const carry = Math.min(bottles, 2);
   b(`${carry} bottle${carry > 1 ? 's' : ''}${maxAir >= 82 ? ', one with electrolytes' : ''}`, bottles > 2 ? `You may need about ${bottles} over ${ride.hours} hours, so plan a refill.` : maxAir >= 82 ? 'You will sweat a lot. Drink before you feel thirsty.' : 'You still sweat when it’s cool, even if you don’t notice.');
   if (ride.hours >= 1.5) b('Food for the ride', `At ${ride.hours} hours you’ll want to eat along the way.`);
-  if (wet) b('Mudguards and a phone bag', 'Spray from the road wets you more than the rain does.');
+  if (wet) b('Fenders and a phone bag', 'Spray from the road wets you more than the rain does.');
   if (wet && lo < 50 && ride.hours >= 2) b('Spare dry gloves', 'Swapping halfway is the quickest way to get warm hands back.');
   b('Tube, levers, pump and phone', lo < 45 ? 'Standing still to fix a flat gets cold fast.' : 'For a flat far from home.');
 

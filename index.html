@@ -57,7 +57,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
 </style></head><body>
 <section id="top">
   <div class="bar"><h1>Ride layers</h1><button id="unit"></button></div>
-  <button id="openRide">Select Location</button>
+  <button id="openRide">Plan Your Ride - Start Here</button>
   <button id="openKit"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.500 3L2.500 6.500 5 11.500l2-1V21h10V10.500l2 1 2.500-5L15.500 3q-3.500 3-7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>My Closet</button>
   <div class="chips" id="chips" aria-label="Example days"></div>
   <div class="hero"><div class="say"><div id="stageName"></div><div class="big" id="feel"></div><p id="airline"></p><p id="why"></p></div><div id="fig"></div></div>
@@ -70,7 +70,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
   <section><h2>During the ride</h2><ol id="steps"></ol><h2>What to bring</h2><div id="bring"></div>
   <details><summary>How this is worked out</summary>
     <p>The clothing for each temperature follows published guides from <a href="https://www.cyclingweekly.com/fitness/training/what-to-wear-cycling-a-temperature-by-temperature-cycling-dress-guide">Cycling Weekly</a> and <a href="https://www.competitivecyclist.com/bulletin/what-to-wear-on-bike-from-30-90F">Competitive Cyclist</a>.</p>
-    <p>The feels-like number starts from the air temperature. Wind and rain lower it, and sun raises it. So do your effort and whether you run hot or cold. The size of each adjustment is an estimate, not a measurement. If you come home too cold or too warm, change “I usually feel” under Select Location.</p>
+    <p>The feels-like number starts from the air temperature. Wind and rain lower it, and sun raises it. So do your effort and whether you run hot or cold. The size of each adjustment is an estimate, not a measurement. If you come home too cold or too warm, change “I usually feel” under Plan Your Ride.</p>
   </details></section></div>
 </main>
 
@@ -151,7 +151,7 @@ function draw(){
   $('fig').innerHTML=figure(R.items,i,pt);
   $('seg').innerHTML=STAGE.map((s,n)=>`<button data-n="${n}" aria-pressed="${n===i}">${s}<span>${fmt.temp(S.points[n].t)}</span></button>`).join('');
   const s=S.src,when=()=>`${S.ride.date} at ${S.ride.time}`;
-  $('src').innerHTML=s.k==='example'?'These are example conditions, not a real forecast. Tap Select Location to use your own.':s.k==='live'?`Forecast for ${esc(s.place)}, ${esc(s.date)} at ${esc(s.time)}. Updated ${esc(s.at)}. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>`:s.k==='manual'?`Conditions entered by hand${S.ride.place?' for '+esc(S.ride.place):''}.`:
+  $('src').innerHTML=s.k==='example'?'These are example conditions, not a real forecast. Tap Plan Your Ride to use your own.':s.k==='live'?`Forecast for ${esc(s.place)}, ${esc(s.date)} at ${esc(s.time)}. Updated ${esc(s.at)}. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>`:s.k==='manual'?`Conditions entered by hand${S.ride.place?' for '+esc(S.ride.place):''}.`:
     `Forecast for ${esc(s.place)}, ${esc(s.date)} at ${esc(s.time)}, found by web search ${esc(s.at)}. Check it before you leave. ${(s.urls||[]).filter(u=>/^https:\/\//.test(u)).map(u=>{let n='source';try{n=new URL(u).hostname.replace(/^www\./,'')}catch{}return `<a href="${esc(u)}">${esc(n)}</a>`}).join(', ')}`;
   $('warn').innerHTML=R.warn.map(w=>`<p>${esc(w)}</p>`).join('');
   let last='';
